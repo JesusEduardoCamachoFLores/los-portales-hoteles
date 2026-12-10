@@ -1,0 +1,14 @@
+{
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Spring Boot-HotelesApplication<hoteles>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "com.losportales.hoteles.HotelesApplication",
+            "projectName": "hoteles",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
+        }
+    ]
+}

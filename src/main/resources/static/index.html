@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LP Los Portales Hoteles - Registrar reserva</title>
+<style>
+  body{font-family:Calibri,Arial,sans-serif;max-width:640px;margin:1.5rem auto;padding:0 1rem;font-size:1.1rem;color:#222}
+  h1{font-size:1.5rem;color:#8a1c1c}
+  label{display:block;margin-top:.8rem;font-weight:bold}
+  input,select,button{font-size:1.1rem;padding:.5rem;width:100%;box-sizing:border-box;margin-top:.25rem}
+  button{background:#8a1c1c;color:#fff;border:0;cursor:pointer;margin-top:1.2rem}
+  button:focus,input:focus,select:focus{outline:3px solid #1a5fb4}
+  #msg{margin-top:1rem;padding:.8rem;border-radius:4px;display:none}
+  .ok{background:#e3f4e3;border:1px solid #2e7d32}.err{background:#fde8e8;border:1px solid #b71c1c}
+</style>
+</head>
+<body>
+<h1>Registrar reserva (CU01)</h1>
+<form id="f">
+  <label for="documento">Documento de identidad</label><input id="documento" required maxlength="20">
+  <label for="nombres">Nombres</label><input id="nombres" required>
+  <label for="apellidos">Apellidos</label><input id="apellidos" required>
+  <label for="telefono">Teléfono</label><input id="telefono" type="tel">
+  <label for="correo">Correo electrónico</label><input id="correo" type="email">
+  <label for="entrada">Fecha de entrada</label><input id="entrada" type="date" required>
+  <label for="salida">Fecha de salida</label><input id="salida" type="date" required>
+  <label for="hab">Habitación disponible</label>
+  <select id="hab" required><option value="">Elija las fechas para ver habitaciones</option></select>
+  <button type="submit">Registrar reserva</button>
+</form>
+<div id="msg" role="status" aria-live="polite"></div>
+<script>
+const $ = id => document.getElementById(id);
+const msg = (t, ok) => { const m = $('msg'); m.textContent = t; m.className = ok ? 'ok' : 'err'; m.style.display = 'block'; };
+
+async function cargarHabitaciones() {
+  if (!$('entrada').value || !$('salida').value) return;
+  const r = await fetch(`/api/habitaciones/disponibles?entrada=${$('entrada').value}&salida=${$('salida').value}`);
+  const lista = await r.json();
+  $('hab').innerHTML = lista.length
+    ? lista.map(h => `<option value="${h.idHabitacion}">Sede ${h.idSede} - Hab. ${h.numero} (${h.tipo}) S/ ${h.precioNoche}</option>`).join('')
+    : '<option value="">No hay habitaciones disponibles</option>';
+}
+$('entrada').addEventListener('change', cargarHabitaciones);
+$('salida').addEventListener('change', cargarHabitaciones);
+
+$('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = {
+    documento: $('documento').value, nombres: $('nombres').value, apellidos: $('apellidos').value,
+    telefono: $('telefono').value || null, correo: $('correo').value || null,
+    idHabitacion: Number($('hab').value), fechaEntrada: $('entrada').value, fechaSalida: $('salida').value
+  };
+  const r = await fetch('/api/reservas', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  const d = await r.json();
+  r.ok ? msg(`${d.mensaje} Código de reserva: ${d.codigoReserva}. Monto: S/ ${d.montoTotal}`, true) : msg(d.mensaje, false);
+  if (r.ok) cargarHabitaciones();
+});
+</script>
+</body>
+</html>
